@@ -69,7 +69,9 @@ export default function Subida({ conversiones, onConvertir }) {
         onDragLeave={() => setArrastrando(false)}
         onDrop={soltar}
       >
+        {/* stopPropagation: el clic programático en el input no debe llegar a la zona (abriría la vista previa). */}
         <input ref={input} type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" hidden
+          onClick={(e) => e.stopPropagation()}
           onChange={(e) => { cargar(e.target.files[0]); e.target.value = ''; }} />
         {imagen ? (
           <img src={imagen.url} alt="Imagen subida" />
