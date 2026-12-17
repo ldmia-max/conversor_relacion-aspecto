@@ -71,7 +71,13 @@ export default function App() {
         />
       </main>
 
-      {vista && <VistaPrevia entrada={vista} onCerrar={() => setVista(null)} />}
+      {vista && (
+        <VistaPrevia
+          src={api.urlResultado(vista.archivo)}
+          titulo={`${vista.nombre} · ${vista.de} → ${vista.a}`}
+          onCerrar={() => setVista(null)}
+        />
+      )}
     </>
   );
 }

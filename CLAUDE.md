@@ -75,6 +75,8 @@ resultados/          historial.json, originales/ y resultados (no se versiona)
 - Tarjetas del historial: iconos de vista previa (solo el resultado), descargar y eliminar;
   la miniatura también abre la vista previa. Sin "Generar nuevamente"; el botón de la cabecera
   "Generar nuevo anuncio" reinicia el panel de subida.
+- Imagen subida: el clic abre la misma vista previa (`VistaPrevia` recibe `src` y `titulo`, sirve
+  para subidas y resultados); para reemplazarla, botón "Cambiar imagen" o arrastrar otra encima.
 - 16:9 es la única entrada fuera de 1:1/9:16; el usuario elige la salida en la web. Requiere los
   bloques `De 16:9 a 9:16` y/o `De 16:9 a 1:1` en prompts.txt (los escribe el usuario).
 - Historial persistente en disco (`resultados/`).
@@ -89,6 +91,11 @@ resultados/          historial.json, originales/ y resultados (no se versiona)
 Dockerfile, volumen persistente para `resultados/` (variable para la ruta de datos), acceso con
 usuario y contraseña (la URL pública expondría el consumo de la API key), variables de entorno en
 Dokploy y dominio con HTTPS. Confirmar con el usuario antes de implementar.
+
+Preguntas abiertas (el usuario responderá más adelante):
+1. ¿El VPS de OVH ya tiene Dokploy instalado?
+2. ¿El repositorio estará en GitHub para que Dokploy lo descargue?
+3. ¿Qué dominio o subdominio se usará (p. ej. bajo `ldm-ia.com`)?
 
 ## Convenciones
 

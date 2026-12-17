@@ -1,12 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { MAX_MB, destinosPara, detectarFormato, leerBase64, medirImagen } from '../lib/formatos.js';
 import { IconoFlecha, IconoSubir } from './Iconos.jsx';
+import VistaPrevia from './VistaPrevia.jsx';
 
 export default function Subida({ conversiones, onConvertir }) {
   const [imagen, setImagen] = useState(null); // { archivo, url, ancho, alto, formato }
   const [destino, setDestino] = useState(null);
   const [error, setError] = useState('');
   const [arrastrando, setArrastrando] = useState(false);
+  const [vistaAbierta, setVistaAbierta] = useState(false);
+  const cerrarVista = useCallback(() => setVistaAbierta(false), []);
   const input = useRef(null);
 
   // Libera la URL temporal de la vista previa al cambiar de imagen o desmontar.
@@ -50,18 +53,26 @@ export default function Subida({ conversiones, onConvertir }) {
     cargar(e.dataTransfer.files[0]);
   }
 
+  // Sin imagen, la zona abre el selector de archivos; con imagen, abre la vista previa.
+  const clicZona = () => (imagen ? setVistaAbierta(true) : input.current.click());
+
   return (
     <section className="card subida">
-      <label
+      <div
+        role="button"
+        tabIndex={0}
+        aria-label={imagen ? 'Ver vista previa de la imagen subida' : 'Seleccionar imagen'}
         className={`zona ${arrastrando ? 'zona-activa' : ''} ${imagen ? 'zona-con-imagen' : ''}`}
+        onClick={clicZona}
+        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), clicZona())}
         onDragOver={(e) => { e.preventDefault(); setArrastrando(true); }}
         onDragLeave={() => setArrastrando(false)}
         onDrop={soltar}
       >
         <input ref={input} type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" hidden
-          onChange={(e) => cargar(e.target.files[0])} />
+          onChange={(e) => { cargar(e.target.files[0]); e.target.value = ''; }} />
         {imagen ? (
-          <img src={imagen.url} alt="Imagen seleccionada" />
+          <img src={imagen.url} alt="Imagen subida" />
         ) : (
           <span className="zona-vacia">
             <span className="zona-icono"><IconoSubir size={22} /></span>
@@ -69,12 +80,12 @@ export default function Subida({ conversiones, onConvertir }) {
             <span>o haz clic para seleccionarlo · JPG o PNG, máx. {MAX_MB} MB</span>
           </span>
         )}
-      </label>
+      </div>
 
       <div className="subida-panel">
         <h2>1. Sube tu anuncio</h2>
         <p className="texto-suave">
-          Detectamos el formato automáticamente y usamos el prompt correspondiente de <code>prompts.txt</code>.
+          Detectamos el formato automáticamente y usaremos todo el potencial de la IA para ayudarte.
         </p>
 
         {imagen && (
@@ -106,12 +117,23 @@ export default function Subida({ conversiones, onConvertir }) {
             <button className="btn btn-fantasma" onClick={() => input.current.click()}>Seleccionar archivo</button>
           )}
           {imagen && (
-            <button className="btn btn-primario" disabled={!destino} onClick={enviar}>
-              Convertir <IconoFlecha size={16} />
-            </button>
+            <>
+              <button className="btn btn-primario" disabled={!destino} onClick={enviar}>
+                Convertir <IconoFlecha size={16} />
+              </button>
+              <button className="btn btn-fantasma" onClick={() => input.current.click()}>Cambiar imagen</button>
+            </>
           )}
         </div>
       </div>
+
+      {vistaAbierta && imagen && (
+        <VistaPrevia
+          src={imagen.url}
+          titulo={`${imagen.archivo.name} · ${imagen.ancho}×${imagen.alto} (original)`}
+          onCerrar={cerrarVista}
+        />
+      )}
     </section>
   );
 }

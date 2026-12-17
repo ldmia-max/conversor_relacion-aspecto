@@ -1,9 +1,8 @@
 import { useEffect } from 'react';
-import { urlResultado } from '../lib/api.js';
 import { IconoCerrar } from './Iconos.jsx';
 
-export default function VistaPrevia({ entrada, onCerrar }) {
-  // Cerrar con Escape y bloquear el scroll de la página mientras está abierta.
+// Muestra una imagen a tamaño completo sobre la página. Se cierra con Escape, con la X o al hacer clic fuera.
+export default function VistaPrevia({ src, titulo, onCerrar }) {
   useEffect(() => {
     const tecla = (e) => e.key === 'Escape' && onCerrar();
     document.addEventListener('keydown', tecla);
@@ -18,8 +17,8 @@ export default function VistaPrevia({ entrada, onCerrar }) {
     <div className="modal" role="dialog" aria-modal="true" aria-label="Vista previa" onClick={onCerrar}>
       <button className="modal-cerrar" onClick={onCerrar} aria-label="Cerrar"><IconoCerrar size={20} /></button>
       <figure onClick={(e) => e.stopPropagation()}>
-        <img src={urlResultado(entrada.archivo)} alt={`Resultado ${entrada.a}`} />
-        <figcaption>{entrada.nombre} · {entrada.de} → {entrada.a}</figcaption>
+        <img src={src} alt={titulo} />
+        <figcaption>{titulo}</figcaption>
       </figure>
     </div>
   );
