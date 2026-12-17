@@ -46,14 +46,16 @@ async function leerHistorial() {
 }
 
 let cola = Promise.resolve(); // evita escrituras simultáneas del historial
-function agregarAlHistorial(entrada) {
-  cola = cola.then(async () => {
-    const historial = await leerHistorial();
-    historial.unshift(entrada);
+function modificarHistorial(cambio) {
+  const tarea = cola.then(async () => {
+    const historial = cambio(await leerHistorial());
     await fs.writeFile(HISTORIAL, JSON.stringify(historial, null, 2));
   });
-  return cola;
+  cola = tarea.catch(() => {});
+  return tarea;
 }
+
+const agregarAlHistorial = (entrada) => modificarHistorial((h) => [entrada, ...h]);
 
 // --- Gemini ----------------------------------------------------------------
 async function generar({ original, de, a }) {
@@ -81,7 +83,7 @@ async function generar({ original, de, a }) {
   const parteImagen = partes.filter((p) => p.inlineData && !p.thought).pop();
   if (!parteImagen) {
     const motivo = respuesta.candidates?.[0]?.finishReason || 'sin motivo';
-    throw new ErrorUsuario(`Gemini no devolvió imagen (${motivo}). Intenta generar nuevamente.`);
+    throw new ErrorUsuario(`Gemini no devolvió imagen (${motivo}). Intenta convertir de nuevo.`);
   }
 
   const ext = parteImagen.inlineData.mimeType === 'image/png' ? 'png' : 'jpg';
@@ -124,14 +126,19 @@ app.post('/api/convertir', async (req, res) => {
   res.json(entrada);
 });
 
-app.post('/api/regenerar/:id', async (req, res) => {
-  const previa = (await leerHistorial()).find((e) => e.id === req.params.id);
-  if (!previa) throw new ErrorUsuario('No se encontró la imagen en el historial');
+app.delete('/api/historial/:id', async (req, res) => {
+  let eliminada;
+  await modificarHistorial((historial) => {
+    eliminada = historial.find((e) => e.id === req.params.id);
+    return historial.filter((e) => e.id !== req.params.id);
+  });
+  if (!eliminada) throw new ErrorUsuario('No se encontró la imagen en el historial');
 
-  const { id, archivo } = await generar(previa);
-  const entrada = { ...previa, id, archivo, fecha: new Date().toISOString(), modelo: MODELO };
-  await agregarAlHistorial(entrada);
-  res.json(entrada);
+  await fs.rm(path.join(DIR_RESULTADOS, eliminada.archivo), { force: true });
+  // El original solo se borra si ninguna otra entrada lo usa.
+  const enUso = (await leerHistorial()).some((e) => e.original === eliminada.original);
+  if (!enUso) await fs.rm(path.join(DIR_RESULTADOS, eliminada.original), { force: true });
+  res.json({ ok: true });
 });
 
 app.use((err, req, res, next) => {

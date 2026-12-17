@@ -1,13 +1,21 @@
-// Relaciones de aspecto reconocidas (ancho / alto) y tamaño final para "Redimensionar".
+// Relaciones de aspecto reconocidas (ancho / alto).
 const FORMATOS = {
-  '1:1': { valor: 1, ancho: 1080, alto: 1080 },
-  '9:16': { valor: 9 / 16, ancho: 1080, alto: 1920 },
-  '16:9': { valor: 16 / 9, ancho: 1920, alto: 1080 },
+  '1:1': { valor: 1 },
+  '9:16': { valor: 9 / 16 },
+  '16:9': { valor: 16 / 9 },
 };
 const TOLERANCIA = 0.02; // ±2 %
 const MAX_MB = 20;
 
 const $ = (id) => document.getElementById(id);
+
+// Iconos SVG en línea (sin librerías).
+const svg = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONOS = {
+  ver: svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  descargar: svg('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>'),
+  eliminar: svg('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 11v6"/><path d="M14 11v6"/>'),
+};
 let conversiones = []; // ["1:1>9:16", "9:16>1:1", ...] según prompts.txt
 let actual = null;     // { base64, nombre, de }
 
@@ -77,9 +85,17 @@ $('convertir').addEventListener('click', () => {
   pedir('/api/convertir', { imagen: base64, nombre, de, a }, `${nombre} · ${de} → ${a}`);
 });
 
-function regenerar(entrada) {
-  pedir(`/api/regenerar/${entrada.id}`, {}, `${entrada.nombre} · ${entrada.de} → ${entrada.a}`);
-}
+// Limpia el panel superior para subir un anuncio nuevo.
+$('nuevo').addEventListener('click', () => {
+  $('archivo').value = '';
+  $('vista').hidden = true;
+  $('vista').removeAttribute('src');
+  $('zona-texto').hidden = false;
+  $('detalle').hidden = true;
+  mostrarError('');
+  actual = null;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
 
 // Muestra una tarjeta "Generando…" y la reemplaza por el resultado o el error.
 async function pedir(url, cuerpo, titulo) {
@@ -114,16 +130,14 @@ function tarjeta(e) {
   const el = document.createElement('article');
   el.className = 'tarjeta';
   const src = `/resultados/${e.archivo}`;
-  const { ancho, alto } = FORMATOS[e.a] ?? {};
   el.innerHTML = `
-    <img src="${src}" alt="" loading="lazy">
+    <img src="${src}" alt="Ver vista previa" loading="lazy" data-accion="ver">
     <p class="titulo"></p>
     <p class="meta"></p>
     <div class="acciones">
-      <button data-accion="ver">Vista previa</button>
-      <a class="boton" href="${src}" download>Descargar</a>
-      ${ancho ? `<button data-accion="redimensionar">Descargar ${ancho}×${alto}</button>` : ''}
-      <button data-accion="regenerar">Generar nuevamente</button>
+      <button class="icono" data-accion="ver" title="Vista previa" aria-label="Vista previa">${ICONOS.ver}</button>
+      <a class="icono" href="${src}" download title="Descargar" aria-label="Descargar">${ICONOS.descargar}</a>
+      <button class="icono peligro" data-accion="eliminar" title="Eliminar" aria-label="Eliminar">${ICONOS.eliminar}</button>
     </div>`;
   el.querySelector('.titulo').textContent = `${e.nombre} · ${e.de} → ${e.a}`;
   const img = el.querySelector('img');
@@ -133,51 +147,36 @@ function tarjeta(e) {
   };
   el.querySelector('a').download = nombreSalida(e);
   el.addEventListener('click', (ev) => {
-    const accion = ev.target.dataset.accion;
+    const accion = ev.target.closest('[data-accion]')?.dataset.accion;
     if (accion === 'ver') verModal(e);
-    if (accion === 'redimensionar') redimensionar(e);
-    if (accion === 'regenerar') regenerar(e);
+    if (accion === 'eliminar') eliminar(e, el);
   });
   return el;
 }
 
+async function eliminar(e, el) {
+  if (!confirm(`¿Eliminar "${e.nombre} · ${e.de} → ${e.a}"? Esta acción no se puede deshacer.`)) return;
+  const r = await fetch(`/api/historial/${e.id}`, { method: 'DELETE' });
+  if (!r.ok) {
+    const datos = await r.json().catch(() => ({}));
+    return alert(datos.error || `No se pudo eliminar (error ${r.status})`);
+  }
+  el.remove();
+  actualizarVacio();
+}
+
 function verModal(e) {
-  $('modal-original').src = `/resultados/${e.original}`;
   $('modal-resultado').src = `/resultados/${e.archivo}`;
   $('modal-texto').textContent = `Resultado ${e.a}`;
   $('modal').showModal();
 }
 $('modal').addEventListener('click', (ev) => { if (ev.target === $('modal')) $('modal').close(); });
 
-// Escala el resultado al tamaño exacto (recorte centrado mínimo si la proporción no es exacta).
-async function redimensionar(e) {
-  const { ancho, alto } = FORMATOS[e.a];
-  const img = await cargarImagen(`/resultados/${e.archivo}`);
-  const escala = Math.max(ancho / img.naturalWidth, alto / img.naturalHeight);
-  const w = img.naturalWidth * escala;
-  const h = img.naturalHeight * escala;
-  const canvas = document.createElement('canvas');
-  canvas.width = ancho;
-  canvas.height = alto;
-  const ctx = canvas.getContext('2d');
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(img, (ancho - w) / 2, (alto - h) / 2, w, h);
-  const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', 0.95));
-  descargar(URL.createObjectURL(blob), nombreSalida(e, `_${ancho}x${alto}`));
-}
-
 // --- Utilidades ------------------------------------------------------------
-function nombreSalida(e, extra = '') {
+function nombreSalida(e) {
   const base = e.nombre.replace(/\.[^.]+$/, '');
-  const ext = extra ? 'jpg' : e.archivo.split('.').pop();
-  return `${base}_${e.a.replace(':', 'x')}${extra}.${ext}`;
-}
-
-function descargar(url, nombre) {
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = nombre;
-  a.click();
+  const ext = e.archivo.split('.').pop();
+  return `${base}_${e.a.replace(':', 'x')}.${ext}`;
 }
 
 function cargarImagen(src) {

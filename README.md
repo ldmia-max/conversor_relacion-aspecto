@@ -37,10 +37,11 @@ Abre `http://localhost:3001` en el navegador.
    - 1:1 → 9:16 y 9:16 → 1:1 se eligen automáticamente.
    - 16:9 → eliges en la web el formato de salida.
 3. Pulsa **Convertir**. El resultado aparece en el historial con:
-   - **Vista previa**: compara el original y el resultado.
-   - **Descargar**: la imagen tal como la entrega Gemini.
-   - **Descargar 1080×1920 / 1080×1080 / 1920×1080**: la redimensiona al tamaño exacto en el navegador.
-   - **Generar nuevamente**: repite la conversión con el mismo original y el mismo prompt.
+   - **Vista previa** (icono de ojo o clic en la miniatura): muestra la imagen resultante ampliada.
+   - **Descargar** (icono): la imagen tal como la entrega Gemini.
+   - **Eliminar** (icono de papelera): borra el resultado tras confirmar.
+4. Para generar otra variante, pulsa de nuevo **Convertir**. Para empezar con otra imagen, usa
+   **Generar nuevo anuncio** en la parte superior.
 
 El historial se guarda en la carpeta `resultados/` (originales, resultados y `historial.json`),
 así que se conserva al recargar o reiniciar.

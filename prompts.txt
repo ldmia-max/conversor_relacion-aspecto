@@ -3,7 +3,7 @@ De 1:1 a 9:16
 Adapta este anuncio a formato vertical para historias en relación de aspecto 9:16.
 
 - **Expansión de fondo:** Extiende el escenario de forma natural hacia arriba y hacia abajo manteniendo la iluminación, perspectiva y estilo originales.
-- **Composición:** Mantén al sujeto principal centrado y sin recortes. Redistribuye los bloques de texto, precios y logos verticalmente (encabezados arriba, precios y pie de página abajo) aprovechando el nuevo espacio sin cubrir al sujeto.
+- **Composición y zona segura (CTA):** Mantén al sujeto principal centrado y sin recortes. Redistribuye los bloques de texto, precios y logos verticalmente (encabezados arriba, precios en la zona media-baja y barra de iconos/logos en el pie de página). Deja un espacio vacío limpio y suficientemente amplio entre el bloque de contenido/precios y la fila inferior de iconos y logos para poder colocar un botón de llamada a la acción (CTA) sin tapar ningún elemento.
 - **Condición:** Deja un espacio en la parte inferior de la imagen para el botón de llamada a la acción.
 - **Fidelidad estricta:** No modifiques, deformes ni alteres los logos, tipografías, textos, precios, iconos ni formas geométricas del diseño original.
 - **Resolución:** la imagen resultante debe ser de 1080x1920
