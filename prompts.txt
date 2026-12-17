@@ -4,8 +4,9 @@ Adapta este anuncio a formato vertical para historias en relación de aspecto 9:
 
 - **Expansión de fondo:** Extiende el escenario de forma natural hacia arriba y hacia abajo manteniendo la iluminación, perspectiva y estilo originales.
 - **Composición:** Mantén al sujeto principal centrado y sin recortes. Redistribuye los bloques de texto, precios y logos verticalmente (encabezados arriba, precios y pie de página abajo) aprovechando el nuevo espacio sin cubrir al sujeto.
+- **Condición:** Deja un espacio en la parte inferior de la imagen para el botón de llamada a la acción.
 - **Fidelidad estricta:** No modifiques, deformes ni alteres los logos, tipografías, textos, precios, iconos ni formas geométricas del diseño original.
-- **La resolución de la imagen resultante debe ser de 1080x1920
+- **Resolución:** la imagen resultante debe ser de 1080x1920
 
 
 De 9:16 a 1:1
