@@ -1,0 +1,144 @@
+import express from 'express';
+import { GoogleGenAI } from '@google/genai';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import crypto from 'node:crypto';
+
+const RAIZ = import.meta.dirname;
+const PORT = process.env.PORT || 3001;
+const MODELO = process.env.GEMINI_IMAGE_MODEL || 'gemini-nano-banana-3';
+const TAMANO = process.env.GEMINI_IMAGE_SIZE || '';
+const DIR_RESULTADOS = path.join(RAIZ, 'resultados');
+const DIR_ORIGINALES = path.join(DIR_RESULTADOS, 'originales');
+const HISTORIAL = path.join(DIR_RESULTADOS, 'historial.json');
+const MAX_MB = 20;
+
+if (!process.env.GEMINI_API_KEY) {
+  console.error('Falta GEMINI_API_KEY en el archivo .env');
+  process.exit(1);
+}
+
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+await fs.mkdir(DIR_ORIGINALES, { recursive: true });
+
+// --- Prompts ---------------------------------------------------------------
+// Se leen en cada petición para que los cambios en prompts.txt apliquen sin reiniciar.
+// Cada bloque empieza con una línea "De X a Y"; el texto del bloque se envía tal cual.
+async function leerPrompts() {
+  const texto = await fs.readFile(path.join(RAIZ, 'prompts.txt'), 'utf8');
+  const encabezados = [...texto.matchAll(/^De\s+(\d+:\d+)\s+a\s+(\d+:\d+)[ \t]*\r?$/gm)];
+  const prompts = {};
+  encabezados.forEach((m, i) => {
+    const inicio = m.index + m[0].length;
+    const fin = i + 1 < encabezados.length ? encabezados[i + 1].index : texto.length;
+    prompts[`${m[1]}>${m[2]}`] = texto.slice(inicio, fin).trim();
+  });
+  return prompts;
+}
+
+// --- Historial -------------------------------------------------------------
+async function leerHistorial() {
+  try {
+    return JSON.parse(await fs.readFile(HISTORIAL, 'utf8'));
+  } catch {
+    return [];
+  }
+}
+
+let cola = Promise.resolve(); // evita escrituras simultáneas del historial
+function agregarAlHistorial(entrada) {
+  cola = cola.then(async () => {
+    const historial = await leerHistorial();
+    historial.unshift(entrada);
+    await fs.writeFile(HISTORIAL, JSON.stringify(historial, null, 2));
+  });
+  return cola;
+}
+
+// --- Gemini ----------------------------------------------------------------
+async function generar({ original, de, a }) {
+  const prompts = await leerPrompts();
+  const prompt = prompts[`${de}>${a}`];
+  if (!prompt) throw new ErrorUsuario(`No hay prompt "De ${de} a ${a}" en prompts.txt`);
+
+  const imagen = await fs.readFile(path.join(DIR_RESULTADOS, original));
+  const respuesta = await ai.models.generateContent({
+    model: MODELO,
+    contents: [{
+      role: 'user',
+      parts: [
+        { inlineData: { mimeType: 'image/jpeg', data: imagen.toString('base64') } },
+        { text: prompt },
+      ],
+    }],
+    config: {
+      responseModalities: ['IMAGE'],
+      imageConfig: { aspectRatio: a, ...(TAMANO && { imageSize: TAMANO }) },
+    },
+  });
+
+  const partes = respuesta.candidates?.[0]?.content?.parts ?? [];
+  const parteImagen = partes.filter((p) => p.inlineData && !p.thought).pop();
+  if (!parteImagen) {
+    const motivo = respuesta.candidates?.[0]?.finishReason || 'sin motivo';
+    throw new ErrorUsuario(`Gemini no devolvió imagen (${motivo}). Intenta generar nuevamente.`);
+  }
+
+  const ext = parteImagen.inlineData.mimeType === 'image/png' ? 'png' : 'jpg';
+  const id = crypto.randomUUID();
+  const archivo = `${id}.${ext}`;
+  await fs.writeFile(path.join(DIR_RESULTADOS, archivo), Buffer.from(parteImagen.inlineData.data, 'base64'));
+  return { id, archivo };
+}
+
+class ErrorUsuario extends Error {}
+
+// --- Servidor --------------------------------------------------------------
+const app = express();
+app.use(express.json({ limit: `${Math.ceil(MAX_MB * 1.4)}mb` }));
+app.use(express.static(path.join(RAIZ, 'public')));
+app.use('/resultados', express.static(DIR_RESULTADOS));
+
+app.get('/api/conversiones', async (req, res) => {
+  res.json(Object.keys(await leerPrompts()));
+});
+
+app.get('/api/historial', async (req, res) => {
+  res.json(await leerHistorial());
+});
+
+app.post('/api/convertir', async (req, res) => {
+  const { imagen, nombre, de, a } = req.body ?? {};
+  const datos = Buffer.from(imagen ?? '', 'base64');
+  if (datos[0] !== 0xff || datos[1] !== 0xd8) throw new ErrorUsuario('El archivo no es un JPG válido');
+  if (datos.length > MAX_MB * 1024 * 1024) throw new ErrorUsuario(`La imagen supera ${MAX_MB} MB`);
+
+  const original = `originales/${crypto.randomUUID()}.jpg`;
+  await fs.writeFile(path.join(DIR_RESULTADOS, original), datos);
+
+  const { id, archivo } = await generar({ original, de, a });
+  const entrada = { id, fecha: new Date().toISOString(), nombre, de, a, original, archivo, modelo: MODELO };
+  await agregarAlHistorial(entrada);
+  res.json(entrada);
+});
+
+app.post('/api/regenerar/:id', async (req, res) => {
+  const previa = (await leerHistorial()).find((e) => e.id === req.params.id);
+  if (!previa) throw new ErrorUsuario('No se encontró la imagen en el historial');
+
+  const { id, archivo } = await generar(previa);
+  const entrada = { ...previa, id, archivo, fecha: new Date().toISOString(), modelo: MODELO };
+  await agregarAlHistorial(entrada);
+  res.json(entrada);
+});
+
+app.use((err, req, res, next) => {
+  if (err.type === 'entity.too.large') err = new ErrorUsuario(`La imagen supera ${MAX_MB} MB`);
+  if (!(err instanceof ErrorUsuario)) console.error(err);
+  const mensaje = err instanceof ErrorUsuario ? err.message : `Error al generar: ${err.message}`;
+  res.status(err instanceof ErrorUsuario ? 400 : 500).json({ error: mensaje });
+});
+
+app.listen(PORT, () => {
+  console.log(`Conversor listo en http://localhost:${PORT}  (modelo: ${MODELO})`);
+});

@@ -1,0 +1,17 @@
+{
+  "name": "conversor-relacion-aspecto",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Adapta anuncios entre 1:1, 9:16 y 16:9 con Gemini usando los prompts de prompts.txt",
+  "scripts": {
+    "start": "node --env-file=.env server.js"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "dependencies": {
+    "@google/genai": "^3.11.1",
+    "express": "^5.3.0"
+  }
+}

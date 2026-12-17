@@ -1,0 +1,19 @@
+De 1:1 a 9:16
+
+Adapta este anuncio a formato vertical para historias en relación de aspecto 9:16.
+
+- **Expansión de fondo:** Extiende el escenario de forma natural hacia arriba y hacia abajo manteniendo la iluminación, perspectiva y estilo originales.
+- **Composición:** Mantén al sujeto principal centrado y sin recortes. Redistribuye los bloques de texto, precios y logos verticalmente (encabezados arriba, precios y pie de página abajo) aprovechando el nuevo espacio sin cubrir al sujeto.
+- **Fidelidad estricta:** No modifiques, deformes ni alteres los logos, tipografías, textos, precios, iconos ni formas geométricas del diseño original.
+- **La resolución de la imagen resultante debe ser de 1080x1920
+
+
+De 9:16 a 1:1
+
+Adapta este anuncio a formato cuadrado para post de meta en relación de aspecto 1:1.
+
+- **Contracción de fondo:** Recorta el escenario de forma natural en el lado de arriba y abajo manteniendo la iluminación, perspectiva y estilo originales.
+- **No ampliar el fondo en el lado derecho e izquierdo
+- **Composición:** Mantén al sujeto principal centrado y sin recortes. Redistribuye los bloques de texto, precios y logos verticalmente (encabezados arriba, precios, textos, eslogan y pie de página abajo) cubriendo parcialmente al sujeto.
+- **Fidelidad estricta:** No modifiques, deformes ni alteres los logos, tipografías, textos, precios, iconos ni formas geométricas del diseño original.
+- **La resolución de la imagen resultante debe ser de 1080x1080 
