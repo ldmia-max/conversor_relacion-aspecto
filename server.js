@@ -12,6 +12,7 @@ const DIR_RESULTADOS = path.join(RAIZ, 'resultados');
 const DIR_ORIGINALES = path.join(DIR_RESULTADOS, 'originales');
 const HISTORIAL = path.join(DIR_RESULTADOS, 'historial.json');
 const MAX_MB = 20;
+const DESARROLLO = process.argv.includes('--dev');
 
 if (!process.env.GEMINI_API_KEY) {
   console.error('Falta GEMINI_API_KEY en el archivo .env');
@@ -98,7 +99,6 @@ class ErrorUsuario extends Error {}
 // --- Servidor --------------------------------------------------------------
 const app = express();
 app.use(express.json({ limit: `${Math.ceil(MAX_MB * 1.4)}mb` }));
-app.use(express.static(path.join(RAIZ, 'public')));
 app.use('/resultados', express.static(DIR_RESULTADOS));
 
 app.get('/api/conversiones', async (req, res) => {
@@ -141,6 +141,21 @@ app.delete('/api/historial/:id', async (req, res) => {
   res.json({ ok: true });
 });
 
+app.use('/api', (req, res) => res.status(404).json({ error: 'Ruta no encontrada' }));
+
+// --- Interfaz (React) --------------------------------------------------------
+// Desarrollo (`npm run dev`): Vite como middleware, con recarga en caliente.
+// Producción (`npm start`): archivos compilados de dist/ (`npm run build`).
+if (DESARROLLO) {
+  const { createServer } = await import('vite');
+  const vite = await createServer({ root: RAIZ, server: { middlewareMode: true }, appType: 'spa' });
+  app.use(vite.middlewares);
+} else {
+  const DIST = path.join(RAIZ, 'dist');
+  app.use(express.static(DIST));
+  app.get('/{*ruta}', (req, res) => res.sendFile(path.join(DIST, 'index.html')));
+}
+
 app.use((err, req, res, next) => {
   if (err.type === 'entity.too.large') err = new ErrorUsuario(`La imagen supera ${MAX_MB} MB`);
   if (!(err instanceof ErrorUsuario)) console.error(err);
@@ -149,5 +164,6 @@ app.use((err, req, res, next) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`Conversor listo en http://localhost:${PORT}  (modelo: ${MODELO})`);
+  const modo = DESARROLLO ? 'desarrollo' : 'producción';
+  console.log(`Conversor listo en http://localhost:${PORT}  (modelo: ${MODELO}, modo: ${modo})`);
 });

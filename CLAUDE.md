@@ -1,12 +1,13 @@
-# CLAUDE.md — Conversor de relación de aspecto
+# CLAUDE.md — Conversor de formatos
 
 Contexto para Claude Code. Leer antes de trabajar en el proyecto.
 
 ## Objetivo
 
-App web local que recibe un anuncio `.jpg` o `.png`, detecta su relación de aspecto (1:1, 9:16, 16:9) y lo
+App web que recibe un anuncio `.jpg` o `.png`, detecta su relación de aspecto (1:1, 9:16, 16:9) y lo
 envía a Gemini con el prompt correspondiente de `prompts.txt`. Debe sentirse tan simple como usar la
-página de Gemini: subir imagen → convertir → ver, descargar o eliminar.
+página de Gemini: subir imagen → convertir → ver, descargar o eliminar. El proyecto irá creciendo;
+próximo paso previsto: despliegue MVP en un VPS de OVH con Dokploy.
 
 ## Principios (obligatorios)
 
@@ -15,24 +16,48 @@ página de Gemini: subir imagen → convertir → ver, descargar o eliminar.
   Aquí no se reintroduce nada de eso.
 - **Los prompts no se tocan.** Se envían tal cual están en `prompts.txt`; desde el código no se
   añade ni se quita texto (solo se recortan espacios al inicio y al final del bloque).
-- **Solo las dependencias necesarias:** `express` y `@google/genai`. Frontend en JS puro, sin
-  bundlers. El `.env` se lee con `node --env-file` (sin dotenv).
+- **Solo las dependencias necesarias.** Producción: `express`, `@google/genai`, `react`, `react-dom`.
+  Desarrollo: `vite`, `@vitejs/plugin-react`. CSS propio (sin Tailwind ni librerías de UI); iconos
+  SVG en línea. El `.env` se lee con `node --env-file` (sin dotenv).
 - **La API key nunca llega al navegador** y nunca se muestra en la terminal ni en los logs.
 - **Proponer antes de añadir.** Cualquier paso, validación o configuración nueva se consulta
   con el usuario antes de implementarse.
-- Solo uso local por ahora (sin despliegue, sin autenticación).
+- **`resultados/` es el trabajo real del usuario:** nunca escribir datos de prueba ahí.
+
+## Diseño
+
+Replica el sistema visual de https://campaigns-ads.ldm-ia.com/ (Los de Marketing), definido en
+`src/estilos.css` como variables CSS:
+- Colores: fondo `--paper #fff5f9`, `--pink-tint #fff0f5`, texto `--ink #160910`,
+  acento `--accent #ec2b70`, `--accent-soft #ff3d86`, `--accent-deep #b00f55`.
+- Tipografías (Google Fonts): Outfit para títulos, Plus Jakarta Sans para el texto.
+- Componentes: `.btn` píldora (`.btn-primario` con degradado soft→deep, `.btn-fantasma`), `.card`
+  blanca redondeada con sombra rosada suave, `.chip`, cabecera fija con desenfoque y logo.
+- Logo y favicons en `public/`, descargados de esa misma web.
 
 ## Estructura
 
 ```
-server.js          Express: sirve /public y /resultados; API de conversión
-prompts.txt        Bloques "De X a Y" + texto del prompt (fuente de verdad)
-public/index.html  Interfaz
-public/app.js      Detección de aspecto, envío, historial, vista previa, eliminar
-public/styles.css
-resultados/        historial.json, originales/ y resultados generados (no se versiona)
-.env               GEMINI_API_KEY, GEMINI_IMAGE_MODEL, GEMINI_IMAGE_SIZE, PORT (no se versiona)
+server.js            Express: API + llamada a Gemini; sirve la interfaz (Vite en dev, dist/ en prod)
+prompts.txt          Bloques "De X a Y" + texto del prompt (fuente de verdad)
+index.html           Entrada de Vite
+vite.config.js
+src/main.jsx         Monta <App/>
+src/App.jsx          Estado: conversiones, historial, pendientes, vista previa, reinicio de subida
+src/components/      Cabecera, Subida, Historial, Tarjeta, VistaPrevia, Iconos
+src/lib/api.js       fetch al servidor
+src/lib/formatos.js  Detección de aspecto, destinos según prompts.txt, utilidades
+src/estilos.css      Sistema de diseño
+public/              Logo y favicons
+resultados/          historial.json, originales/ y resultados (no se versiona)
+.env                 GEMINI_API_KEY, GEMINI_IMAGE_MODEL, GEMINI_IMAGE_SIZE, PORT (no se versiona)
 ```
+
+## Comandos
+
+- `npm run dev`: un solo proceso en http://localhost:3001; Express monta Vite como middleware (HMR).
+- `npm run build`: compila la interfaz en `dist/`.
+- `npm start`: producción; Express sirve `dist/` y la API en el mismo puerto.
 
 ## API
 
@@ -41,17 +66,15 @@ resultados/        historial.json, originales/ y resultados generados (no se ver
 - `POST /api/convertir` `{ imagen (base64), nombre, de, a }`: guarda el original, genera y añade al historial.
 - `DELETE /api/historial/:id`: borra la entrada y su resultado; el original solo si ya nadie lo usa.
 
-`resultados/` contiene el trabajo real del usuario: nunca escribir datos de prueba ahí.
-
 ## Decisiones tomadas (2026-12-17)
 
 - Se envía `imageConfig.aspectRatio` igual al formato de destino; no modifica el prompt.
 - Se acepta y se descarga el tamaño que entrega Gemini (p. ej. 1530×2720 con 2K). El botón de
-  redimensionar a 1080×1920 / 1080×1080 se eliminó a pedido del usuario; el canvas lo resolvía
+  redimensionar a 1080×1920 / 1080×1080 se eliminó a pedido del usuario; un canvas lo resolvía
   sin dependencias si se vuelve a necesitar.
 - Tarjetas del historial: iconos de vista previa (solo el resultado), descargar y eliminar;
-  la miniatura también abre la vista previa. Sin "Generar nuevamente"; botón superior
-  "Generar nuevo anuncio" limpia el panel.
+  la miniatura también abre la vista previa. Sin "Generar nuevamente"; el botón de la cabecera
+  "Generar nuevo anuncio" reinicia el panel de subida.
 - 16:9 es la única entrada fuera de 1:1/9:16; el usuario elige la salida en la web. Requiere los
   bloques `De 16:9 a 9:16` y/o `De 16:9 a 1:1` en prompts.txt (los escribe el usuario).
 - Historial persistente en disco (`resultados/`).
@@ -59,8 +82,15 @@ resultados/        historial.json, originales/ y resultados generados (no se ver
   imágenes por API: responde solo texto (`NO_IMAGE`) y rechaza `aspectRatio`. Alternativa probada:
   `gemini-3.1-flash-image`.
 - Límite de subida 20 MB; tolerancia de detección de aspecto ±2 %.
+- Frontend migrado a React + Vite (se descartó Astro: la app es interactiva, no de contenido).
+
+## Pendiente: despliegue en OVH con Dokploy
+
+Dockerfile, volumen persistente para `resultados/` (variable para la ruta de datos), acceso con
+usuario y contraseña (la URL pública expondría el consumo de la API key), variables de entorno en
+Dokploy y dominio con HTTPS. Confirmar con el usuario antes de implementar.
 
 ## Convenciones
 
 - Idioma de la interfaz, comentarios y documentación: español.
-- JavaScript ES modules. Arranque: `npm install` y `npm start`.
+- JavaScript ES modules; componentes React como funciones en `.jsx`.
