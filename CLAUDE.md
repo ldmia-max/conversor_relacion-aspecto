@@ -50,7 +50,10 @@ src/lib/formatos.js  Detección de aspecto, destinos según prompts.txt, utilida
 src/estilos.css      Sistema de diseño
 public/              Logo y favicons
 resultados/          historial.json, originales/ y resultados (no se versiona)
-.env                 GEMINI_API_KEY, GEMINI_IMAGE_MODEL, GEMINI_IMAGE_SIZE, PORT (no se versiona)
+.env                 GEMINI_API_KEY, GEMINI_IMAGE_MODEL, GEMINI_IMAGE_SIZE, PORT (no se versiona);
+                     en el servidor además APP_USER, APP_PASSWORD y DATA_DIR
+Dockerfile           Compila la interfaz y ejecuta `node server.js` (sin --env-file) como usuario node
+.dockerignore        Excluye .env, resultados/, node_modules/, dist/, .git
 ```
 
 ## Comandos
@@ -86,16 +89,27 @@ resultados/          historial.json, originales/ y resultados (no se versiona)
 - Límite de subida 20 MB; tolerancia de detección de aspecto ±2 %.
 - Frontend migrado a React + Vite (se descartó Astro: la app es interactiva, no de contenido).
 
-## Pendiente: despliegue en OVH con Dokploy
+## Despliegue en OVH con Dokploy
 
-Dockerfile, volumen persistente para `resultados/` (variable para la ruta de datos), acceso con
-usuario y contraseña (la URL pública expondría el consumo de la API key), variables de entorno en
-Dokploy y dominio con HTTPS. Confirmar con el usuario antes de implementar.
+Datos confirmados: el VPS ya tiene Dokploy; el repositorio estará en GitHub; dominio
+`conversor.ldm-ia.com`.
 
-Preguntas abiertas (el usuario responderá más adelante):
-1. ¿El VPS de OVH ya tiene Dokploy instalado?
-2. ¿El repositorio estará en GitHub para que Dokploy lo descargue?
-3. ¿Qué dominio o subdominio se usará (p. ej. bajo `ldm-ia.com`)?
+Etapa 1 (código, hecha):
+- `DATA_DIR` elige la carpeta de datos; por defecto `resultados/`. En la imagen vale `/app/resultados`.
+- Autenticación básica HTTP en Express con `APP_USER` y `APP_PASSWORD`. Solo se activa si ambas
+  existen, así que en local no se pide contraseña. Cubre toda la app, incluida `/resultados`.
+- `Dockerfile` multietapa con node:24-alpine, la imagen final corre como usuario `node`, y
+  `.dockerignore`. Probado en local: 401 sin credenciales, 200 con ellas, volumen con permisos de escritura.
+
+Siguientes etapas (confirmar con el usuario antes de cada una):
+2. GitHub: añadir el remoto y hacer push (el usuario da la URL; mejor repositorio privado).
+3. Dokploy (lo hace el usuario en el panel, con guía): aplicación desde GitHub con tipo
+   Dockerfile, variables de entorno, volumen *Volume* en `/app/resultados` (un bind mount
+   pertenecería a root y el usuario `node` no podría escribir), dominio con HTTPS en el puerto 3001.
+4. DNS: registro A de `conversor` apuntando a la IP del VPS; probar inicio de sesión, conversión,
+   descarga y borrado.
+
+Pregunta abierta: ¿se migra el historial local de `resultados/` al servidor o se empieza vacío?
 
 ## Convenciones
 

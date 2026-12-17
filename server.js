@@ -8,14 +8,18 @@ const RAIZ = import.meta.dirname;
 const PORT = process.env.PORT || 3001;
 const MODELO = process.env.GEMINI_IMAGE_MODEL || 'gemini-nano-banana-3';
 const TAMANO = process.env.GEMINI_IMAGE_SIZE || '';
-const DIR_RESULTADOS = path.join(RAIZ, 'resultados');
+// Carpeta de datos (historial, originales y resultados). En el servidor apunta a un volumen persistente.
+const DIR_RESULTADOS = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.join(RAIZ, 'resultados');
 const DIR_ORIGINALES = path.join(DIR_RESULTADOS, 'originales');
 const HISTORIAL = path.join(DIR_RESULTADOS, 'historial.json');
 const MAX_MB = 20;
 const DESARROLLO = process.argv.includes('--dev');
+// Acceso con usuario y contraseña: solo se activa si ambas variables están definidas.
+const USUARIO = process.env.APP_USER || '';
+const CONTRASENA = process.env.APP_PASSWORD || '';
 
 if (!process.env.GEMINI_API_KEY) {
-  console.error('Falta GEMINI_API_KEY en el archivo .env');
+  console.error('Falta la variable GEMINI_API_KEY (archivo .env o entorno del servidor)');
   process.exit(1);
 }
 
@@ -98,6 +102,23 @@ class ErrorUsuario extends Error {}
 
 // --- Servidor --------------------------------------------------------------
 const app = express();
+
+if (USUARIO && CONTRASENA) {
+  // Compara resúmenes de igual longitud para no revelar datos por el tiempo de respuesta.
+  const resumen = (texto) => crypto.createHash('sha256').update(texto).digest();
+  const igual = (a, b) => crypto.timingSafeEqual(resumen(a), resumen(b));
+  app.use((req, res, next) => {
+    const [tipo, valor] = (req.headers.authorization || '').split(' ');
+    const credenciales = tipo === 'Basic' && valor ? Buffer.from(valor, 'base64').toString('utf8') : '';
+    const i = credenciales.indexOf(':');
+    const usuarioOk = i >= 0 && igual(credenciales.slice(0, i), USUARIO);
+    const contrasenaOk = i >= 0 && igual(credenciales.slice(i + 1), CONTRASENA);
+    if (usuarioOk && contrasenaOk) return next();
+    res.set('WWW-Authenticate', 'Basic realm="Conversor de formatos", charset="UTF-8"');
+    res.status(401).send('Acceso restringido');
+  });
+}
+
 app.use(express.json({ limit: `${Math.ceil(MAX_MB * 1.4)}mb` }));
 app.use('/resultados', express.static(DIR_RESULTADOS));
 
@@ -165,5 +186,6 @@ app.use((err, req, res, next) => {
 
 app.listen(PORT, () => {
   const modo = DESARROLLO ? 'desarrollo' : 'producción';
-  console.log(`Conversor listo en http://localhost:${PORT}  (modelo: ${MODELO}, modo: ${modo})`);
+  const acceso = USUARIO && CONTRASENA ? 'con contraseña' : 'sin contraseña';
+  console.log(`Conversor listo en http://localhost:${PORT}  (modelo: ${MODELO}, modo: ${modo}, acceso ${acceso})`);
 });

@@ -37,6 +37,9 @@ npm start       # sirve dist/ y la API en http://localhost:3001
 | `GEMINI_IMAGE_MODEL` | Modelo de imagen. Por defecto `gemini-nano-banana-3`               |
 | `GEMINI_IMAGE_SIZE`  | Tamaño de salida: `1K`, `2K` o `4K` (vacío = valor del modelo)     |
 | `PORT`               | Puerto del servidor (por defecto 3001)                             |
+| `APP_USER`           | Usuario de acceso. Con `APP_PASSWORD`, la app pide contraseña      |
+| `APP_PASSWORD`       | Contraseña de acceso (si falta alguna de las dos, no se pide)      |
+| `DATA_DIR`           | Carpeta de datos (por defecto `resultados/`)                       |
 
 > `gemini-4-neon` (el modelo que se elige en la web de Gemini) es un modelo de texto en la API y
 > no genera imágenes. En la web, Gemini usa por detrás un modelo de imagen de la familia Nano Banana.
@@ -73,6 +76,31 @@ De 16:9 a 1:1
 El texto bajo cada encabezado se envía a Gemini sin cambios. Los cambios en el archivo se aplican
 sin reiniciar el servidor. Para habilitar una conversión nueva basta con añadir su bloque.
 
+## Despliegue (Docker / Dokploy)
+
+La imagen se construye con el `Dockerfile` del repositorio: compila la interfaz y deja solo lo
+necesario para ejecutar (`server.js`, `prompts.txt`, `dist/` y dependencias de producción). La
+API key y `resultados/` nunca entran en la imagen.
+
+Configuración en Dokploy (dominio previsto: `conversor.ldm-ia.com`):
+
+- **Origen:** repositorio de GitHub, tipo de compilación *Dockerfile*.
+- **Variables de entorno:** `GEMINI_API_KEY`, `GEMINI_IMAGE_MODEL`, `GEMINI_IMAGE_SIZE`,
+  `APP_USER` y `APP_PASSWORD`. `PORT` (3001) y `DATA_DIR` (`/app/resultados`) ya vienen en la imagen.
+- **Volumen:** montar un volumen persistente (tipo *Volume*) en `/app/resultados` para conservar el
+  historial entre despliegues.
+- **Dominio:** `conversor.ldm-ia.com`, puerto 3001, HTTPS con Let's Encrypt. El DNS necesita un
+  registro A del subdominio apuntando a la IP del VPS.
+
+`prompts.txt` va dentro de la imagen: tras cambiarlo hay que hacer commit, push y redesplegar.
+
+Para probar la imagen en local:
+
+```bash
+docker build -t conversor .
+docker run --rm -p 3001:3001 --env-file .env -v conversor-datos:/app/resultados conversor
+```
+
 ## Estructura
 
 ```
@@ -86,4 +114,5 @@ src/
   estilos.css        Sistema de diseño (colores, tipografías, botones, tarjetas)
 public/              Logo y favicons
 resultados/          Historial generado (no se versiona)
+Dockerfile           Imagen para el despliegue
 ```
