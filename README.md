@@ -32,7 +32,7 @@ Abre `http://localhost:3001` en el navegador.
 
 ## Uso
 
-1. Sube una imagen `.jpg` (máx. 20 MB) en formato 1:1, 9:16 o 16:9 (tolerancia ±2 %).
+1. Sube una imagen `.jpg` o `.png` (máx. 20 MB) en formato 1:1, 9:16 o 16:9 (tolerancia ±2 %).
 2. La app detecta la relación de aspecto y ofrece las conversiones disponibles en `prompts.txt`:
    - 1:1 → 9:16 y 9:16 → 1:1 se eligen automáticamente.
    - 16:9 → eliges en la web el formato de salida.

@@ -4,7 +4,7 @@ Contexto para Claude Code. Leer antes de trabajar en el proyecto.
 
 ## Objetivo
 
-App web local que recibe un anuncio `.jpg`, detecta su relación de aspecto (1:1, 9:16, 16:9) y lo
+App web local que recibe un anuncio `.jpg` o `.png`, detecta su relación de aspecto (1:1, 9:16, 16:9) y lo
 envía a Gemini con el prompt correspondiente de `prompts.txt`. Debe sentirse tan simple como usar la
 página de Gemini: subir imagen → convertir → ver, descargar o regenerar.
 

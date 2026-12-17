@@ -35,7 +35,7 @@ async function cargar(archivo) {
   $('detalle').hidden = true;
   actual = null;
   if (!archivo) return;
-  if (!/\.jpe?g$/i.test(archivo.name)) return mostrarError('Solo se admiten archivos .jpg');
+  if (!/\.(jpe?g|png)$/i.test(archivo.name)) return mostrarError('Solo se admiten archivos .jpg o .png');
   if (archivo.size > MAX_MB * 1024 * 1024) return mostrarError(`La imagen supera ${MAX_MB} MB`);
 
   const url = URL.createObjectURL(archivo);

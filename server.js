@@ -67,7 +67,7 @@ async function generar({ original, de, a }) {
     contents: [{
       role: 'user',
       parts: [
-        { inlineData: { mimeType: 'image/jpeg', data: imagen.toString('base64') } },
+        { inlineData: { mimeType: original.endsWith('.png') ? 'image/png' : 'image/jpeg', data: imagen.toString('base64') } },
         { text: prompt },
       ],
     }],
@@ -110,10 +110,12 @@ app.get('/api/historial', async (req, res) => {
 app.post('/api/convertir', async (req, res) => {
   const { imagen, nombre, de, a } = req.body ?? {};
   const datos = Buffer.from(imagen ?? '', 'base64');
-  if (datos[0] !== 0xff || datos[1] !== 0xd8) throw new ErrorUsuario('El archivo no es un JPG válido');
+  const esJpg = datos[0] === 0xff && datos[1] === 0xd8;
+  const esPng = datos.subarray(0, 4).toString('hex') === '89504e47';
+  if (!esJpg && !esPng) throw new ErrorUsuario('El archivo no es un JPG o PNG válido');
   if (datos.length > MAX_MB * 1024 * 1024) throw new ErrorUsuario(`La imagen supera ${MAX_MB} MB`);
 
-  const original = `originales/${crypto.randomUUID()}.jpg`;
+  const original = `originales/${crypto.randomUUID()}.${esPng ? 'png' : 'jpg'}`;
   await fs.writeFile(path.join(DIR_RESULTADOS, original), datos);
 
   const { id, archivo } = await generar({ original, de, a });
