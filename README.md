@@ -40,6 +40,7 @@ npm start       # sirve dist/ y la API en http://localhost:3001
 | `APP_USER`           | Usuario de acceso. Con `APP_PASSWORD`, la app pide contraseña      |
 | `APP_PASSWORD`       | Contraseña de acceso (si falta alguna de las dos, no se pide)      |
 | `DATA_DIR`           | Carpeta de datos (por defecto `resultados/`)                       |
+| `RETENCION_DIAS`     | Días que se conservan las imágenes (por defecto 3; `0` = no borrar) |
 
 > `gemini-4-neon` (el modelo que se elige en la web de Gemini) es un modelo de texto en la API y
 > no genera imágenes. En la web, Gemini usa por detrás un modelo de imagen de la familia Nano Banana.
@@ -58,7 +59,8 @@ npm start       # sirve dist/ y la API en http://localhost:3001
    **Generar nuevo anuncio** en la cabecera.
 
 El historial se guarda en la carpeta `resultados/` (originales, resultados y `historial.json`),
-así que se conserva al recargar o reiniciar.
+así que se conserva al recargar o reiniciar. Es temporal: cada hora el servidor borra las imágenes
+con más de 3 días (`RETENCION_DIAS`), también en local, y la interfaz lo avisa bajo el historial.
 
 ## Prompts
 

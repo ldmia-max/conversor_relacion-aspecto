@@ -13,6 +13,8 @@ const DIR_RESULTADOS = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR)
 const DIR_ORIGINALES = path.join(DIR_RESULTADOS, 'originales');
 const HISTORIAL = path.join(DIR_RESULTADOS, 'historial.json');
 const MAX_MB = 20;
+// Días que se conservan las imágenes antes del borrado automático (0 = no borrar nunca).
+const RETENCION_DIAS = Math.max(0, Number(process.env.RETENCION_DIAS ?? 3) || 0);
 const DESARROLLO = process.argv.includes('--dev');
 // Acceso con usuario y contraseña: solo se activa si ambas variables están definidas.
 const USUARIO = process.env.APP_USER || '';
@@ -61,6 +63,37 @@ function modificarHistorial(cambio) {
 }
 
 const agregarAlHistorial = (entrada) => modificarHistorial((h) => [entrada, ...h]);
+
+// --- Borrado automático ------------------------------------------------------
+// Elimina las entradas con más de RETENCION_DIAS (resultado y original) y los archivos
+// sueltos igual de antiguos que ya no usa ninguna entrada (p. ej. originales de conversiones fallidas).
+async function borrarAntiguos() {
+  const limite = Date.now() - RETENCION_DIAS * 24 * 60 * 60 * 1000;
+  let vigentes = [];
+  let borradas = 0;
+  await modificarHistorial((historial) => {
+    vigentes = historial.filter((e) => new Date(e.fecha).getTime() >= limite);
+    borradas = historial.length - vigentes.length;
+    return vigentes;
+  });
+
+  const enUso = new Set(vigentes.flatMap((e) => [e.archivo, e.original]));
+  for (const carpeta of ['', 'originales']) {
+    for (const nombre of await fs.readdir(path.join(DIR_RESULTADOS, carpeta))) {
+      const relativo = carpeta ? `${carpeta}/${nombre}` : nombre;
+      if (!/\.(jpg|png)$/.test(nombre) || enUso.has(relativo)) continue;
+      const ruta = path.join(DIR_RESULTADOS, relativo);
+      if ((await fs.stat(ruta)).mtimeMs < limite) await fs.rm(ruta, { force: true });
+    }
+  }
+  if (borradas) console.log(`Borrado automático: ${borradas} ${borradas === 1 ? 'imagen' : 'imágenes'} con más de ${RETENCION_DIAS} días`);
+}
+
+if (RETENCION_DIAS > 0) {
+  const borrar = () => borrarAntiguos().catch((e) => console.error('Error en el borrado automático:', e.message));
+  borrar();
+  setInterval(borrar, 60 * 60 * 1000); // cada hora
+}
 
 // --- Gemini ----------------------------------------------------------------
 async function generar({ original, de, a }) {
@@ -124,6 +157,10 @@ app.use('/resultados', express.static(DIR_RESULTADOS));
 
 app.get('/api/conversiones', async (req, res) => {
   res.json(Object.keys(await leerPrompts()));
+});
+
+app.get('/api/config', (req, res) => {
+  res.json({ retencionDias: RETENCION_DIAS });
 });
 
 app.get('/api/historial', async (req, res) => {

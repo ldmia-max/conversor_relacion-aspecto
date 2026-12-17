@@ -9,6 +9,8 @@ async function pedir(url, opciones) {
 
 export const obtenerConversiones = () => pedir('/api/conversiones');
 
+export const obtenerConfig = () => pedir('/api/config');
+
 export const obtenerHistorial = () => pedir('/api/historial');
 
 export const convertir = (cuerpo) =>

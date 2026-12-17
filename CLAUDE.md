@@ -65,6 +65,7 @@ Dockerfile           Compila la interfaz y ejecuta `node server.js` (sin --env-f
 ## API
 
 - `GET  /api/conversiones`: claves disponibles en prompts.txt, p. ej. `["1:1>9:16","9:16>1:1"]`.
+- `GET  /api/config`: `{ retencionDias }`.
 - `GET  /api/historial`: entradas, la más reciente primero.
 - `POST /api/convertir` `{ imagen (base64), nombre, de, a }`: guarda el original, genera y añade al historial.
 - `DELETE /api/historial/:id`: borra la entrada y su resultado; el original solo si ya nadie lo usa.
@@ -82,7 +83,10 @@ Dockerfile           Compila la interfaz y ejecuta `node server.js` (sin --env-f
   para subidas y resultados); para reemplazarla, botón "Cambiar imagen" o arrastrar otra encima.
 - 16:9 es la única entrada fuera de 1:1/9:16; el usuario elige la salida en la web. Requiere los
   bloques `De 16:9 a 9:16` y/o `De 16:9 a 1:1` en prompts.txt (los escribe el usuario).
-- Historial persistente en disco (`resultados/`).
+- Historial persistente en disco (`resultados/`), pero temporal: al arrancar y cada hora,
+  `borrarAntiguos()` en server.js elimina las entradas con más de `RETENCION_DIAS` (por defecto 3;
+  `0` desactiva) y los jpg/png sueltos igual de antiguos que ninguna entrada usa. Activo también en
+  local, por decisión del usuario. La interfaz muestra el aviso con `GET /api/config`.
 - Modelo: `gemini-nano-banana-3`. `gemini-4-neon` (el que el usuario usa en la web) no genera
   imágenes por API: responde solo texto (`NO_IMAGE`) y rechaza `aspectRatio`. Alternativa probada:
   `gemini-3.1-flash-image`.
@@ -109,7 +113,7 @@ Siguientes etapas (confirmar con el usuario antes de cada una):
 4. DNS: registro A de `conversor` apuntando a la IP del VPS; probar inicio de sesión, conversión,
    descarga y borrado.
 
-Pregunta abierta: ¿se migra el historial local de `resultados/` al servidor o se empieza vacío?
+El historial no se migra al servidor: es temporal (3 días).
 
 ## Convenciones
 

@@ -1,6 +1,6 @@
 import Tarjeta from './Tarjeta.jsx';
 
-export default function Historial({ entradas, pendientes, onVer, onEliminar, onQuitarPendiente }) {
+export default function Historial({ entradas, pendientes, retencionDias, onVer, onEliminar, onQuitarPendiente }) {
   const total = entradas.length + pendientes.length;
 
   return (
@@ -9,6 +9,11 @@ export default function Historial({ entradas, pendientes, onVer, onEliminar, onQ
         <h2>Historial</h2>
         {total > 0 && <span className="chip">{entradas.length} {entradas.length === 1 ? 'imagen' : 'imágenes'}</span>}
       </div>
+      {retencionDias > 0 && (
+        <p className="texto-suave historial-aviso">
+          Las imágenes se eliminan automáticamente a los {retencionDias} {retencionDias === 1 ? 'día' : 'días'}.
+        </p>
+      )}
 
       {total === 0 ? (
         <p className="texto-suave">Aún no hay imágenes generadas.</p>

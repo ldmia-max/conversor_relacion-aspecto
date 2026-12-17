@@ -131,6 +131,7 @@ main.contenedor { padding-bottom: 6rem; }
 .historial { margin-top: 3rem; }
 .historial-titulo { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem; }
 .historial-titulo h2 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+.historial-aviso { margin: -0.75rem 0 1.25rem; font-size: 0.85rem; }
 .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1.25rem; }
 
 .tarjeta { padding: 0; overflow: hidden; display: flex; flex-direction: column; }

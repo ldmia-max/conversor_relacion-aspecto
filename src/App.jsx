@@ -12,11 +12,12 @@ export default function App() {
   const [vista, setVista] = useState(null);          // entrada abierta en la vista previa
   const [claveSubida, setClaveSubida] = useState(0); // cambiarla reinicia el panel de subida
   const [errorCarga, setErrorCarga] = useState('');
+  const [retencionDias, setRetencionDias] = useState(0);
   const contador = useRef(0);
 
   useEffect(() => {
-    Promise.all([api.obtenerConversiones(), api.obtenerHistorial()])
-      .then(([c, h]) => { setConversiones(c); setHistorial(h); })
+    Promise.all([api.obtenerConversiones(), api.obtenerHistorial(), api.obtenerConfig()])
+      .then(([c, h, config]) => { setConversiones(c); setHistorial(h); setRetencionDias(config.retencionDias); })
       .catch((e) => setErrorCarga(`No se pudo conectar con el servidor: ${e.message}`));
   }, []);
 
@@ -65,6 +66,7 @@ export default function App() {
         <Historial
           entradas={historial}
           pendientes={pendientes}
+          retencionDias={retencionDias}
           onVer={setVista}
           onEliminar={eliminar}
           onQuitarPendiente={(id) => setPendientes((p) => p.filter((x) => x.id !== id))}
